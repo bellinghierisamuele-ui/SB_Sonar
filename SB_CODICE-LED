@@ -1,0 +1,17 @@
+#ifndef LED_SEGNALAZIONE_H
+#define LED_SEGNALAZIONE_H
+
+#define LED_PIN 2
+
+void inizializzaLed() {
+  pinMode(LED_PIN, OUTPUT);
+  digitalWrite(LED_PIN, LOW);
+}
+
+void segnalaEcoRicevuto() {
+  digitalWrite(LED_PIN, HIGH);
+  delay(300);
+  digitalWrite(LED_PIN, LOW);
+}
+
+#endif
