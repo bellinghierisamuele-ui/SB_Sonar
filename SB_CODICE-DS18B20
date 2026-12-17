@@ -1,0 +1,27 @@
+#ifndef TEMPERATURA_H
+#define TEMPERATURA_H
+
+#include <OneWire.h>
+#include <DallasTemperature.h>
+
+#define ONE_WIRE_BUS 4
+
+OneWire oneWire(ONE_WIRE_BUS);
+DallasTemperature sensors(&oneWire);
+
+void inizializzaTemperatura() {
+  sensors.begin();
+}
+
+float leggiTemperaturaAmbientale() {
+  sensors.requestTemperatures();
+  float temp = sensors.getTempCByIndex(0);
+  
+  if (temp == DEVICE_DISCONNECTED_C) {
+    Serial.println("[Avviso] DS18B20 non rilevato, uso 20.0 °C");
+    return 20.0;
+  }
+  return temp;
+}
+
+#endif
