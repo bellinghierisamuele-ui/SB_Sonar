@@ -1,1 +1,117 @@
+#include <OneWire.h>
+#include <DallasTemperature.h>
+
+// ==========================================
+// 1. CONFIGURAZIONE PIN HARDWARE (ESP32)
+// ==========================================
+#define TRIG_PIN 5       // HC-SR04: Pin Trigger
+#define ECHO_PIN 18      // HC-SR04: Pin Echo (tramite partitore 1kΩ + 2kΩ)
+#define ONE_WIRE_BUS 4   // DS18B20: Pin Dati (con resistenza pull-up 4.7kΩ)
+#define LED_PIN 2        // LED di segnalazione (con resistenza 220Ω o 330Ω)
+
+// Inizializzazione sensore di temperatura
+OneWire oneWire(ONE_WIRE_BUS);
+DallasTemperature sensors(&oneWire);
+
+// ==========================================
+// 2. FUNZIONI DEDICATE AI COMPONENTI
+// ==========================================
+
+// --- Sensore di Temperatura (DS18B20) ---
+float leggiTemperaturaAmbientale() {
+  sensors.requestTemperatures();
+  float temp = sensors.getTempCByIndex(0);
+  
+  if (temp == DEVICE_DISCONNECTED_C) {
+    Serial.println("[Avviso] DS18B20 non rilevato, uso 20.0 °C di default.");
+    return 20.0;
+  }
+  return temp;
+}
+
+// --- Compensazione Velocità del Suono ---
+float calcolaVelocitaSuonoCmUs(float temperatura) {
+  // Formula fisica in m/s: v = 331.3 + (0.606 * T)
+  float velocita_ms = 331.3 + (0.606 * temperatura);
+  // Conversione in centimetri al microsecondo (cm/µs)
+  return velocita_ms / 10000.0;
+}
+
+// --- Sensore Sonar (HC-SR04) ---
+long misuraTempoDiVolo() {
+  digitalWrite(TRIG_PIN, LOW);
+  delayMicroseconds(2);
+  digitalWrite(TRIG_PIN, HIGH);
+  delayMicroseconds(10);
+  digitalWrite(TRIG_PIN, LOW);
+
+  // Misura il tempo di ritorno dell'onda (timeout 30ms)
+  return pulseIn(ECHO_PIN, HIGH, 30000);
+}
+
+float calcolaDistanzaCompensata(long tempoEco, float temperatura) {
+  float velocitaSuono = calcolaVelocitaSuonoCmUs(temperatura);
+  return (tempoEco * velocitaSuono) / 2.0;
+}
+
+// --- LED di Segnalazione ---
+void segnalaEcoRicevuto() {
+  digitalWrite(LED_PIN, HIGH); // Accende il LED alla ricezione dell'eco
+  delay(300);                  // Mantiene il LED acceso per 300 ms
+  digitalWrite(LED_PIN, LOW);  // Spegne il LED
+}
+
+// ==========================================
+// 3. SETUP INIZIALE
+// ==========================================
+void setup() {
+  Serial.begin(115200);
+  
+  // Configurazione pin Sonar
+  pinMode(TRIG_PIN, OUTPUT);
+  pinMode(ECHO_PIN, INPUT);
+  digitalWrite(TRIG_PIN, LOW);
+  
+  // Configurazione pin LED
+  pinMode(LED_PIN, OUTPUT);
+  digitalWrite(LED_PIN, LOW);
+  
+  // Avvio sensore DS18B20
+  sensors.begin();
+  
+  Serial.println("Sistema di misurazione ultrasonica avviato.");
+}
+
+// ==========================================
+// 4. CICLO OPERATIVO PRINCIPALE
+// ==========================================
+void loop() {
+  // Fase 1: Rilevamento termico
+  float temperatura = leggiTemperaturaAmbientale();
+  
+  // Fase 2 e 3: Invio impulso e misura tempo di volo
+  long tempoEco = misuraTempoDiVolo();
+
+  if (tempoEco > 0) {
+    // Calcolo distanza compensata con la temperatura reale
+    float distanzaCm = calcolaDistanzaCompensata(tempoEco, temperatura);
+
+    // Stampa su Monitor Seriale
+    Serial.print("Temperatura: ");
+    Serial.print(temperatura, 1);
+    Serial.print(" °C | Distanza: ");
+    Serial.print(distanzaCm, 2);
+    Serial.println(" cm");
+
+    // Feedback visivo (LED)
+    segnalaEcoRicevuto();
+    
+    // Fase 4: Pausa di 3 secondi totali tra un impulso e l'altro (300ms LED + 2700ms attesa)
+    delay(2700);
+  } else {
+    Serial.println("Nessun eco rilevato (fuori portata).");
+    // Pausa di 3 secondi prima del prossimo tentativo
+    delay(3000);
+  }
+}
 
