@@ -1,0 +1,33 @@
+#ifndef SONAR_H
+#define SONAR_H
+
+#define TRIG_PIN 5
+#define ECHO_PIN 18
+
+void inizializzaSonar() {
+  pinMode(TRIG_PIN, OUTPUT);
+  pinMode(ECHO_PIN, INPUT);
+  digitalWrite(TRIG_PIN, LOW);
+}
+
+float calcolaVelocitaSuonoCmUs(float temperatura) {
+  float velocita_ms = 331.3 + (0.606 * temperatura);
+  return velocita_ms / 10000.0;
+}
+
+long misuraTempoDiVolo() {
+  digitalWrite(TRIG_PIN, LOW);
+  delayMicroseconds(2);
+  digitalWrite(TRIG_PIN, HIGH);
+  delayMicroseconds(10);
+  digitalWrite(TRIG_PIN, LOW);
+
+  return pulseIn(ECHO_PIN, HIGH, 30000);
+}
+
+float calcolaDistanzaCompensata(long tempoEco, float temperatura) {
+  float velocitaSuono = calcolaVelocitaSuonoCmUs(temperatura);
+  return (tempoEco * velocitaSuono) / 2.0;
+}
+
+#endif
