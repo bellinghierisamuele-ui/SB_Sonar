@@ -1,1 +1,28 @@
+OBIETTIVO DEL PROGETTO:
+Lo scopo di questo progetto è realizzare un sistema di misurazione della distanza tramite ultrasuoni ad alta precisione, gestito da un microcontrollore ESP32.
+Poiché l'impulso acustico emesso dal sonar viaggia nell'aria, la sua velocità varia sensibilmente in base alla temperatura ambientale. 
+Per evitare errori di calcolo sui tempi di volo del segnale, il sistema integrerà una compensazione dinamica 
+della velocità del suono basata sulla temperatura rilevata in tempo reale.
 
+ARCHITETTURA E SCELTE:
+Il cuore del sistema è il microcontrollore ESP32, che opera con una logica interna a 3.3V e si occupa di gestire i sensori ed eseguire l'algoritmo di calcolo.
+Per garantire la piena compatibilità elettrica e proteggere i pin del microcontrollore, il circuito è stato progettato integrando i seguenti componenti:
+• Sensore ad ultrasuoni HC-SR04: Utilizzato per l'invio e la ricezione degli impulsi sonori. Poiché questo sensore viene alimentato a 5V e 
+ restituisce un segnale di ritorno (ECHO) alla medesima tensione, è stato inserito un partitore di tensione composto da due resistenze (da 1 kΩ e 2 kΩ). 
+ Questo accorgimento abbassa il segnale in uscita da 5V a circa 3.3V, rendendolo sicuro per l'ingresso dell'ESP32.
+• Sensore di temperatura DS18B20: Alimentato direttamente a 3.3V, rileva la temperatura ambientale tramite protocollo 1-Wire.
+ Per garantire la stabilità della comunicazione digitale, sulla linea dati è stata collegata una resistenza di pull-up da 4,7 kΩ.
+• LED di segnalazione: Collegato a un pin digitale di uscita dell'ESP32 in serie a una resistenza di limitazione da 220 Ω (o 330 Ω) 
+ per proteggere il diodo e non sovraccaricare il microcontrollore. 
+ Il LED fornisce un riscontro visivo immediato, accendendosi ogni volta che il sonar registra con successo il ritorno dell'eco.
+
+LOGICA DI FUNZIONAMENTO E SOFTWARE:
+Il firmware caricato sull'ESP32 esegue un ciclo operativo continuo strutturato in quattro fasi:
+1. Rilevamento termico: Tramite le librerie OneWire e DallasTemperature, il microcontrollore interroga il sensore DS18B20
+   per ottenere la temperatura attuale dell'aria.
+2. Compensazione della velocità: Sulla base dei gradi centigradi rilevati, il codice calcola istantaneamente la velocità esatta del suono nell'aria, 
+   correggendo la formula di conversione tempo-distanza.
+3. Misurazione e feedback visivo: L'ESP32 attiva il pin Trigger dell'HC-SR04 per inviare l'impulso ultrasonico e misura la durata
+   del segnale sul pin Echo. Non appena l'onda di ritorno viene captata, il sistema accende il LED di conferma e restituisce la distanza calcolata.
+4. Temporizzazione: Al termine di ogni ciclo, il sistema introduce una pausa di 3 secondi prima di effettuare una nuova rilevazione,
+   garantendo letture ordinate ed evitando interferenze acustiche tra un impulso e il successivo.
