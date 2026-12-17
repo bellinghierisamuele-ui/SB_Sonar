@@ -1,0 +1,9 @@
+PROMT PER ASSICURARMI DELLA COMPATIBILITA' DEI COMPONENTI SCELTI IN AUTONOMIA IN PRESENZA:
+Elencami i componenti che devo richiedere per fare questo tipo di progetto. 
+A seconda dell'umidità o temperatura varierà la velocità del segnale sonoro del sonar e il tempo, perchè l'impulso viaggia in aria.
+Servirà un microcontrollore per fargli girare il codice sopra e per connettere i sensori a livello di pinatura. (ESP32)
+Implementeremo il DallasTemperature nel codice per quanto riguarda il sensore di temperatura.
+Bisogna fare un controllo compatibilità dei componenti.
+Utilizzertò un led per ogni registrazione avvenuta del sonar. (si accende quando il segnale torna indietro)
+Probabilmente servirà una resistenza per il led. 
+Ci dovranno essere 3 secondi tra un impulso e un altro.
